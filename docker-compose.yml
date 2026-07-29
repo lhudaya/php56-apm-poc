@@ -1,0 +1,41 @@
+services:
+  php:
+    build: ./php
+    ports:
+      - "8088:80"
+    environment:
+      ZIPKIN_ENDPOINT: http://jaeger:9411
+    depends_on:
+      - jaeger
+    networks:
+      - apm-net
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.53
+    ports:
+      - "16686:16686"
+      - "9411:9411"
+    environment:
+      COLLECTOR_ZIPKIN_HOST_PORT: ":9411"
+    networks:
+      - apm-net
+
+  grafana:
+    image: grafana/grafana:10.4.2
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+    depends_on:
+      - jaeger
+    networks:
+      - apm-net
+
+networks:
+  apm-net:
+    driver: bridge
